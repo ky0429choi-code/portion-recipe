@@ -1,0 +1,301 @@
+{
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "scope": "v1.4 local mocked GAS/Drive adapters including controlled race interleavings; not live GAS timing, network, true concurrent LockService or mobile UI",
+  "tests": 72,
+  "passed": 72,
+  "productionPbkdf2Ms": 5485.329404,
+  "results": [
+    {
+      "test": "setup: 10 exact headers, bootstrap password removed, private photo folder created",
+      "result": "PASS"
+    },
+    {
+      "test": "SHA256 / HMAC / Unicode PBKDF2 against Node crypto",
+      "result": "PASS"
+    },
+    {
+      "test": "PBKDF2 production 600,000 rounds vector",
+      "result": "PASS"
+    },
+    {
+      "test": "create accounts / sanitized output",
+      "result": "PASS"
+    },
+    {
+      "test": "account conflict never returns hash or salt",
+      "result": "PASS"
+    },
+    {
+      "test": "empty menu data",
+      "result": "PASS"
+    },
+    {
+      "test": "new local menu cannot become common",
+      "result": "PASS"
+    },
+    {
+      "test": "menu missing guide / long name / duplicate code",
+      "result": "PASS"
+    },
+    {
+      "test": "record does not overwrite guide / measurement privacy",
+      "result": "PASS"
+    },
+    {
+      "test": "actual zero distinct from missing / mismatched weight / no tolerance",
+      "result": "PASS"
+    },
+    {
+      "test": "recipe + materials / cross-site denied / read and copy",
+      "result": "PASS"
+    },
+    {
+      "test": "bad unit rejected / quantityless ingredient and dimensional scaling",
+      "result": "PASS"
+    },
+    {
+      "test": "optimistic version conflict / ingredient deletion tombstone",
+      "result": "PASS"
+    },
+    {
+      "test": "admin soft delete / restore and reference integrity",
+      "result": "PASS"
+    },
+    {
+      "test": "idempotent retry / request ID reuse rejection",
+      "result": "PASS"
+    },
+    {
+      "test": "common menu site tolerance changes only own override",
+      "result": "PASS"
+    },
+    {
+      "test": "imports preview / skip duplicate / error row / explicit overwrite",
+      "result": "PASS"
+    },
+    {
+      "test": "formula text is stored as literal / secret fields absent in history",
+      "result": "PASS"
+    },
+    {
+      "test": "atomic batch failure leaves menu and audit unchanged",
+      "result": "PASS"
+    },
+    {
+      "test": "5 failed logins lock account / expired session denied",
+      "result": "PASS"
+    },
+    {
+      "test": "session invalidated on account update / last admin protected",
+      "result": "PASS"
+    },
+    {
+      "test": "paginated delta sync, signed cursor, tombstone, write during paging",
+      "result": "PASS"
+    },
+    {
+      "test": "backup excludes another site records/recipes",
+      "result": "PASS"
+    },
+    {
+      "test": "POST envelope rejects malformed JSON, missing tokens, unknown routes",
+      "result": "PASS"
+    },
+    {
+      "test": "expired first lock: failures 1,2,3,4,5 then second lock",
+      "result": "PASS"
+    },
+    {
+      "test": "expired lock followed by success clears failure count and lock",
+      "result": "PASS"
+    },
+    {
+      "test": "all 10 read routes acquire no lock and write no cells",
+      "result": "PASS"
+    },
+    {
+      "test": "login hash outside lock / latest failure count reread inside lock",
+      "result": "PASS"
+    },
+    {
+      "test": "password/authVersion change during hashing cannot issue stale session",
+      "result": "PASS"
+    },
+    {
+      "test": "new lock during hashing is respected even for correct password",
+      "result": "PASS"
+    },
+    {
+      "test": "auth and logout calculate token hash exactly once",
+      "result": "PASS"
+    },
+    {
+      "test": "write route authenticates under lock and rejects revoked session",
+      "result": "PASS"
+    },
+    {
+      "test": "mutate and idempotent replay never scan audit or receipt table",
+      "result": "PASS"
+    },
+    {
+      "test": "legacy receipts migrate once / retries preserved / setup repeat safe",
+      "result": "PASS"
+    },
+    {
+      "test": "sync watermark excludes reserved but uncommitted write, then includes it",
+      "result": "PASS"
+    },
+    {
+      "test": "session cleanup removes expired/revoked only and preserves live tokens",
+      "result": "PASS"
+    },
+    {
+      "test": "measureLogin produces timings without credentials and removes temporary records",
+      "result": "PASS"
+    },
+    {
+      "test": "session cleanup batch limit preserves all live sessions",
+      "result": "PASS"
+    },
+    {
+      "test": "measureLogin failure also removes temporary account and session",
+      "result": "PASS"
+    },
+    {
+      "test": "deleteRows stable ID resolution, frozen/reserved rows and invalid targets protected",
+      "result": "PASS"
+    },
+    {
+      "test": "7-day receipts cleanup preserves watermark/recent/unprovable and blocks replay",
+      "result": "PASS"
+    },
+    {
+      "test": "MEASURE cleanup protects fresh/nonmatching/business-owning accounts and removes sessions",
+      "result": "PASS"
+    },
+    {
+      "test": "deleteRows reads ID column once, uses no TextFinder, adds last nonfrozen row",
+      "result": "PASS"
+    },
+    {
+      "test": "new requestId validates time and skips audit only within retention; legacy still queries",
+      "result": "PASS"
+    },
+    {
+      "test": "receipt scan limit and cursor advance past protected rows to later eligible rows",
+      "result": "PASS"
+    },
+    {
+      "test": "receipt four-minute budget stops checks and persists last inspected key",
+      "result": "PASS"
+    },
+    {
+      "test": "cleanup account/session deletion batches stay at 100 and expose lock timing",
+      "result": "PASS"
+    },
+    {
+      "test": "MEASURE cleanup caps combined account plus session deletions at 100",
+      "result": "PASS"
+    },
+    {
+      "test": "cleanup failure logs lock duration and does not advance receipt cursor",
+      "result": "PASS"
+    },
+    {
+      "test": "v1.4 manifest: 3 scopes (no broad drive), Drive v3 + Sheets v4",
+      "result": "PASS"
+    },
+    {
+      "test": "setup created private photo folder once; no Drive call outside setup under lock",
+      "result": "PASS"
+    },
+    {
+      "test": "accountUnlock: locked account recovers, sessions kept, audit rows, site denied",
+      "result": "PASS"
+    },
+    {
+      "test": "photo upload: Drive I/O only OUTSIDE ScriptLock; one lock, one batch (row+audit+receipt)",
+      "result": "PASS"
+    },
+    {
+      "test": "photo upload: idempotent retry returns same photo, creates no new files",
+      "result": "PASS"
+    },
+    {
+      "test": "photo rollback: Sheets commit failure removes both Drive files, rows/audit unchanged",
+      "result": "PASS"
+    },
+    {
+      "test": "photo rollback: second Drive create fails -> first file removed, nothing committed",
+      "result": "PASS"
+    },
+    {
+      "test": "photo ambiguous failure: batch applied but call threw -> files KEPT, stored result returned",
+      "result": "PASS"
+    },
+    {
+      "test": "photo ScriptLock BUSY: files removed, same requestId succeeds afterwards",
+      "result": "PASS"
+    },
+    {
+      "test": "photo limit race: limit reached while files were being created -> rechecked under lock, files removed",
+      "result": "PASS"
+    },
+    {
+      "test": "photo validation: magic bytes, base64, sizes; nothing reaches Drive",
+      "result": "PASS"
+    },
+    {
+      "test": "photo permissions: cross-site, STANDARD admin-only/common-only/limit 3, forged save blocked",
+      "result": "PASS"
+    },
+    {
+      "test": "photo read: STANDARD visible to all, MEASURED private; sync strips file IDs; photoGet round trip",
+      "result": "PASS"
+    },
+    {
+      "test": "photo delete/restore: owner only, STANDARD admin only, hidden when deleted, tombstone synced",
+      "result": "PASS"
+    },
+    {
+      "test": "photo cascade: deleting a measurement soft-deletes its photos; restore brings back only those",
+      "result": "PASS"
+    },
+    {
+      "test": "cleanupPhotos: claim under short lock, Drive deletes outside lock, orphans swept after grace only",
+      "result": "PASS"
+    },
+    {
+      "test": "photoSelfTest: Drive create/read/remove round trip leaves no file behind",
+      "result": "PASS"
+    },
+    {
+      "test": "recipe delete by owning site: reason + version required, cascade ingredients, audit has reason, others unaffected",
+      "result": "PASS"
+    },
+    {
+      "test": "common recipe: site cannot delete it; deleting it does not touch site copies; types stay admin-only",
+      "result": "PASS"
+    },
+    {
+      "test": "copyRecipe / recipe link: never attach to another site's private menu",
+      "result": "PASS"
+    },
+    {
+      "test": "setTolerance: only the override changes; menu version unchanged; stale menu save cannot clobber overrides; row still syncs",
+      "result": "PASS"
+    },
+    {
+      "test": "request read cache: importPreview(50 rows) reads the 메뉴 sheet once; auth does not scan all accounts; no stale reads after commit",
+      "result": "PASS"
+    },
+    {
+      "test": "archiveHistory: copy outside lock, verify, delete under lock; failures keep the source; old requestIds expire",
+      "result": "PASS"
+    }
+  ]
+}
