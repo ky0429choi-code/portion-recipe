@@ -89,3 +89,14 @@ function ensureTab_(db, name, headers) {
   sh.setFrozenRows(1);
   return { sheet: sh, created: true };
 }
+
+/** 헤더 오른쪽 끝에 없는 열만 추가한다(기존 열·데이터는 건드리지 않는다). 추가한 열 수를 반환. */
+function ensureColumns_(sh, cols) {
+  var width = Math.max(sh.getLastColumn(), 1);
+  var head = sh.getRange(1, 1, 1, width).getValues()[0].map(function (x) { return str_(x).trim(); });
+  var add = cols.filter(function (c) { return head.indexOf(c) === -1; });
+  if (!add.length) return 0;
+  var last = head.length; while (last > 0 && head[last - 1] === '') last--;
+  sh.getRange(1, last + 1, 1, add.length).setValues([add]);
+  return add.length;
+}

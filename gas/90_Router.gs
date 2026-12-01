@@ -18,6 +18,17 @@ function routes_() {
     changePassword: apiChangePassword_,
     bootstrap: apiBootstrap_,
     suggestion: apiSuggestion_,
+    // 레시피 추가·삭제(사업장은 본인 사업장 소유만, 관리자는 전체) — 21_Recipe_Write
+    recipeCreate: apiRecipeCreate_,
+    recipeDelete: apiRecipeDelete_,
+    recipeRestore: apiRecipeRestore_,
+    recipeTrash: apiRecipeTrash_,
+    // 인당량(메뉴) 사진 — 22_Photo
+    photoUpload: apiPhotoUpload_,
+    photoGet: apiPhotoGet_,
+    photoList: apiPhotoList_,
+    photoDelete: apiPhotoDelete_,
+    photoRestore: apiPhotoRestore_,
     // 관리자 화면 (각 함수 안에서 ADMIN 권한 확인)
     adminListUsers: apiAdminListUsers_,
     adminCreateUser: apiAdminCreateUser_,
@@ -30,11 +41,13 @@ function routes_() {
 
 function handleRequest_(body) {
   var req;
-  if (str_(body).length > 20000) return fail_('BAD_REQUEST', '요청이 너무 큽니다.');
+  if (str_(body).length > PHOTO.MAX_BODY) return fail_('BAD_REQUEST', '요청이 너무 큽니다.');
   try { req = JSON.parse(str_(body) || '{}'); } catch (e) { return fail_('BAD_REQUEST', '요청 형식이 올바르지 않습니다.'); }
   if (!req || typeof req !== 'object' || Array.isArray(req)) return fail_('BAD_REQUEST', '요청 형식이 올바르지 않습니다.');
 
   var action = str_(req.action), routes = routes_();
+  // 본문 크기: 사진 업로드만 크게 허용하고 나머지는 기존 한도(20000자)를 유지한다.
+  if (action !== 'photoUpload' && str_(body).length > 20000) return fail_('BAD_REQUEST', '요청이 너무 큽니다.');
   if (!Object.prototype.hasOwnProperty.call(routes, action)) return fail_('UNKNOWN_ACTION', '지원하지 않는 요청입니다.');
   var payload = req.payload && typeof req.payload === 'object' && !Array.isArray(req.payload) ? req.payload : {};
 

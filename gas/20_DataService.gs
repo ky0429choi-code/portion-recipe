@@ -3,7 +3,9 @@
  * 통합 레시피는 지역 공용 자료로 보고 로그인 사용자 전체에 제공한다(범위 적용 여부는 docs-ops/확장설계.md 참고).
  * 원칙(v2 계승): ratioPct 재계산 금지, 미연결 메뉴 임의 연결 금지, 기준 인분 없는 레시피 자동 환산 금지.
  */
-function getRecipes_(db) { return readRows_(db, DB_TAB.recipes).map(normalizeRecipe_); }
+/** 삭제(소프트)된 레시피는 목록에서 제외한다. 행은 남아 있어 30일 안에 복원할 수 있다. */
+function isDeletedRecipe_(r) { return str_(r.deletedAt).trim() !== ''; }
+function getRecipes_(db) { return readRows_(db, DB_TAB.recipes).filter(function (r) { return !isDeletedRecipe_(r); }).map(normalizeRecipe_); }
 function getRecipeMap_(recipes) { var out = {}; recipes.forEach(function (r) { out[r.id] = r; }); return out; }
 function getPortions_(db, recipeMap) { return readRows_(db, DB_TAB.portions).map(function (m) { return normalizePortion_(m, recipeMap); }); }
 
