@@ -3,9 +3,11 @@ import { CONFIG } from './config.js';
 import { state, applyData, clearData } from './state.js';
 import { $, $$, flash } from './util.js';
 import * as api from './api.js';
+import * as gate from './gate.js';
+import { demoUser } from './demo-api.js';
+import { clearPhotoCache } from './photos.js';
 import { render, bindNav, setRenderHandlers } from './render.js';
 import { resetAdmin } from './admin.js';
-import { DEMO_DATA } from './demo-data.js';
 import { initInstall } from './install.js';
 
 const VIEWS = ['login-view', 'pw-view', 'app-view'];
@@ -33,6 +35,7 @@ function applyRoleUi(user) {
 
 function showLogin(message = '') {
   clearData();
+  clearPhotoCache();
   resetAdmin();
   state.tab = 'portion';
   applyRoleUi(null);
@@ -74,7 +77,8 @@ async function enterApp(user, data = null) {
 
 function showData(data) {
   applyData(data);
-  setBanner(`계정 로그인 · 권한 범위 자료 | 메뉴 ${state.menus.length}종 · 레시피 ${state.recipes.length}종`);
+  if (gate.isDemo()) setBanner('시연 모드 · 서버 미연결 · 모든 메뉴·레시피·사진은 가상이며 저장되지 않습니다. (주소 끝 #site = 사업장 계정 화면)', true);
+  else setBanner(`계정 로그인 · 권한 범위 자료 | 메뉴 ${state.menus.length}종 · 레시피 ${state.recipes.length}종`);
   render();
 }
 
@@ -82,7 +86,7 @@ async function loadData() {
   setBanner('Google Sheets에서 권한 범위 자료를 불러오는 중…');
   $('#main').innerHTML = '<div class="loading">데이터를 불러오는 중입니다.</div>';
   try {
-    showData(await api.call('bootstrap'));
+    showData(await gate.call('bootstrap'));
   } catch (e) {
     if (e.code === 'PASSWORD_CHANGE_REQUIRED') { showPasswordChange(e.message); return; }
     if (e.code === 'AUTH_REQUIRED' || e.code === 'SESSION_EXPIRED') return; // onAuthLost에서 처리
@@ -151,16 +155,21 @@ function bindAuthForms() {
 async function start() {
   initInstall();
   bindNav();
-  setRenderHandlers({ onSuggestion: submitSuggestion });
+  setRenderHandlers({ onSuggestion: submitSuggestion, onReload: loadData });
 
   if (!CONFIG.API_URL) {
     state.mode = 'DEMO';
-    applyData(DEMO_DATA);
-    $('#user-name').textContent = '시연 모드';
+    state.user = demoUser();
+    applyRoleUi(state.user);
+    $$('.admin-only').forEach((el) => { el.hidden = true; });
+    $('#bottom-nav').classList.remove('four');
+    applyData(await gate.call('bootstrap'));
+    addEventListener('hashchange', () => location.reload());
+    $('#user-name').textContent = `시연 모드 · ${state.user.role === 'ADMIN' ? '관리자' : '사업장 계정'}`;
     $('#logout').hidden = true;
     $('#change-pw').hidden = true;
     $('#side-note').textContent = '시연 · 가상 데이터';
-    setBanner('시연 모드 · 서버 미연결 · 화면에 보이는 메뉴·레시피는 모두 가상 데이터입니다.', true);
+    setBanner('시연 모드 · 서버 미연결 · 모든 메뉴·레시피·사진은 가상이며 저장되지 않습니다. (주소 끝 #site = 사업장 계정 화면)', true);
     show('app-view');
     render();
     return;

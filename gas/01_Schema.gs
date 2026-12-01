@@ -37,7 +37,7 @@ function normalizePortion_(m, byRecipe) {
 function normalizeRecipe_(r) {
   var list = jsonArr_(r.ingredientsJson);
   return {
-    id: str_(r.id), name: str_(r.name), ownerSite: str_(r.ownerSite), ownerSiteId: str_(r.ownerSiteId), createdBy: str_(r.createdBy), category: str_(r.category || '분류 대기'),
+    id: str_(r.id), name: str_(r.name), ownerSite: str_(r.ownerSite), ownerSiteId: str_(r.ownerSiteId), createdBy: str_(r.createdBy), createdAt: (toMs_(r.createdAt) ? new Date(toMs_(r.createdAt)).toISOString() : ''), category: str_(r.category || '분류 대기'),
     kind: str_(r.kind), cuisines: str_(r.cuisines), baseServings: num_(r.baseServings), rawBasis: str_(r.rawBasis),
     notes: str_(r.notes), issues: jsonArr_(r.issuesJson),
     ingredients: list.map(function (i) {

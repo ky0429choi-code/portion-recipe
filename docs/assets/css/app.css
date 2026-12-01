@@ -90,3 +90,30 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .bottom button{border:0;background:none;color:var(--muted);padding:8px;font-size:12px}.bottom button.active{color:var(--purple);font-weight:800}
 .content{padding:14px}.header .pill{font-size:10px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .17s,color .17s,transform .17s}.primary:active{transform:scale(.98)}}
+
+/* STEP 2: 사업장 배지 · 사진 · 레시피 추가 */
+.badge.site{background:#eaf0ff;color:#2a4fb4;margin-left:4px;vertical-align:middle}.badge.site.common{background:#eef2f6;color:#475467}
+.sitefilter{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}.sitefilter select{flex:1;padding:8px;border:1px solid #d7ddeb;border-radius:9px;background:#fff;font-size:13px}
+.listtop .row.wrap .primary,.listtop .row.wrap .secondary{flex:1;width:auto}
+.section h4{margin:12px 0 8px;font-size:13px;color:#344054}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pcard{margin:0;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.pimg{display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;background:#eef1f6}.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pwait{color:var(--muted)}
+.pcard figcaption{padding:8px;display:grid;gap:4px;font-size:12px}.pcard figcaption small{color:var(--muted)}
+.danger.sm{padding:5px 8px;font-size:12px}
+.padd{margin-top:14px;border:1px dashed #cfc5f4;border-radius:11px;padding:10px 12px}.padd summary{cursor:pointer;color:var(--purple);font-weight:700}
+.photo-add{display:grid;gap:10px;margin-top:10px}.photo-add label{display:grid;gap:4px;font-size:13px;font-weight:650}
+.photo-add input,.photo-add select{padding:10px;border:1px solid #d7ddeb;border-radius:9px;font-size:14px;font-weight:400;background:#fff;width:100%}
+.photo-add label.filebtn{display:inline-flex;align-items:center;justify-content:center;padding:11px 14px;font-weight:700;cursor:pointer;flex:1}
+.linkish.inline{width:auto;padding:4px 8px}
+.lightbox{position:fixed;inset:0;background:#000d;z-index:20;display:grid;place-items:center;padding:12px}
+.lightbox img{max-width:100%;max-height:92dvh;border-radius:8px;background:#222}.lb-msg{color:#fff;position:absolute;bottom:20px}
+.lb-close{position:absolute;top:12px;right:12px;border:0;background:#fff;border-radius:999px;width:38px;height:38px;font-size:16px}
+.ings{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;margin:0;min-width:0}.ings legend{font-size:13px;font-weight:650;padding:0 6px}
+.ing-row{display:grid;grid-template-columns:minmax(0,1fr) 78px 62px 38px;gap:6px}.ing-row input{min-width:0;padding:9px 8px;border:1px solid #d7ddeb;border-radius:8px;font-size:14px}
+.form-grid textarea{width:100%;font-weight:400}
+.form-grid{max-width:560px}
+.steps{padding-left:20px;line-height:1.7;font-size:14px}
+.log .badge{margin-left:6px}
+@media(max-width:750px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

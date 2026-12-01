@@ -1,15 +1,17 @@
 /** 화면 그리기와 이벤트 연결 (v2 Client_06_Render, Client_07_Events 이식). */
 import { state } from './state.js';
 import { $, $$, esc, flash, validServings } from './util.js';
-import { filteredMenus, menuRows, recipeRows, menuDetail, recipeDetail, manageView, ingredientLines, menuTotal } from './views.js';
+import { filteredMenus, filteredRecipes, menuRows, recipeRows, menuDetail, recipeDetail, manageView, ingredientLines, menuTotal, siteFilterHTML } from './views.js';
+import { initPhotos } from './photos.js';
+import { recipeFormHTML, bindRecipeForm, bindDelete, trashHTML, bindTrash, setRecipeChanged } from './recipe-edit.js';
 import { renderAdmin } from './admin.js';
 
-let handlers = { onSuggestion: async () => {} };
-export const setRenderHandlers = (h) => { handlers = { ...handlers, ...h }; };
+let handlers = { onSuggestion: async () => {}, onReload: async () => {} };
+export const setRenderHandlers = (h) => { handlers = { ...handlers, ...h }; setRecipeChanged(async () => { state.recipeMode = 'view'; await handlers.onReload(); }); };
 
 function panel(listTitle, searchId, searchValue, placeholder, rowsHTML, detailHTML, extra) {
-  const open = (state.tab === 'portion' && state.selected) || (state.tab === 'recipes' && state.selectedRecipe);
-  const count = state.tab === 'recipes' ? state.recipes.length : filteredMenus().length;
+  const open = (state.tab === 'portion' && state.selected) || (state.tab === 'recipes' && (state.selectedRecipe || state.recipeMode !== 'view'));
+  const count = state.tab === 'recipes' ? filteredRecipes().length : filteredMenus().length;
   return `<div class="workspace ${open ? 'detail-open' : ''}"><section class="panel listpanel"><div class="listtop"><div class="row"><strong>${listTitle}</strong><span class="count">${count}종</span></div><input class="search" id="${searchId}" placeholder="${placeholder}" value="${esc(searchValue)}">${extra || ''}</div><div class="items" id="items">${rowsHTML}</div></section><article class="panel detailpanel"><div class="detail">${detailHTML}</div></article></div>`;
 }
 
@@ -19,15 +21,22 @@ export function render() {
   nav();
   const main = $('#main');
   if (state.tab === 'portion') {
-    const filters = `<div class="tabs"><button data-filter="all" class="${state.filter === 'all' ? 'active' : ''}">전체</button><button data-filter="needs" class="${state.filter === 'needs' ? 'active' : ''}">확인 필요</button></div>`;
+    const filters = `<div class="tabs"><button data-filter="all" class="${state.filter === 'all' ? 'active' : ''}">전체</button><button data-filter="needs" class="${state.filter === 'needs' ? 'active' : ''}">확인 필요</button></div>${siteFilterHTML()}`;
     main.innerHTML = panel('인당량 검색', 'search', state.search, '메뉴명 또는 Recipe 코드 검색', menuRows(), menuDetail(), filters);
     $('#search').oninput = (e) => { state.search = e.target.value; $('#items').innerHTML = menuRows(); $('.count').textContent = `${filteredMenus().length}종`; bindMenuRows(); };
     $$('[data-filter]').forEach((b) => { b.onclick = () => { state.filter = b.dataset.filter; render(); }; });
-    bindMenuRows(); bindDetail();
+    bindSiteFilter(); bindMenuRows(); bindDetail(); initPhotos();
   } else if (state.tab === 'recipes') {
-    main.innerHTML = panel('통합 레시피', 'recipeSearch', state.recipeSearch, '레시피명 또는 사업장 검색', recipeRows(), recipeDetail(), '<div class="sub">레시피 원본 · 메뉴 연결은 확정된 경우만 표시</div>');
-    $('#recipeSearch').oninput = (e) => { state.recipeSearch = e.target.value; $('#items').innerHTML = recipeRows(); bindRecipeRows(); };
-    bindRecipeRows(); bindDetail();
+    const extra = `<div class="row wrap"><button class="primary" id="r-new" type="button">＋ 새 레시피</button><button class="secondary" id="r-trash" type="button">🗑 휴지통</button></div>${siteFilterHTML()}<div class="sub">레시피 원본 · 메뉴 연결은 확정된 경우만 표시</div>`;
+    const mode = state.recipeMode;
+    main.innerHTML = panel('통합 레시피', 'recipeSearch', state.recipeSearch, '레시피명 또는 사업장 검색', recipeRows(), mode === 'new' ? recipeFormHTML() : mode === 'trash' ? '<div class="loading">불러오는 중…</div>' : recipeDetail(), extra);
+    $('#recipeSearch').oninput = (e) => { state.recipeSearch = e.target.value; $('#items').innerHTML = recipeRows(); $('.count').textContent = `${filteredRecipes().length}종`; bindRecipeRows(); };
+    $('#r-new').onclick = () => { state.recipeMode = 'new'; state.selectedRecipe = null; render(); if (innerWidth <= 750) scrollTo(0, 0); };
+    $('#r-trash').onclick = () => { state.recipeMode = 'trash'; state.selectedRecipe = null; render(); if (innerWidth <= 750) scrollTo(0, 0); };
+    bindSiteFilter(); bindRecipeRows(); bindDetail();
+    if (mode === 'new') bindRecipeForm(() => { state.recipeMode = 'view'; render(); });
+    else if (mode === 'trash') trashHTML().then((h) => { if (state.tab === 'recipes' && state.recipeMode === 'trash') { $('.detail').innerHTML = h; bindTrash(); bindDetail(); } });
+    else { const r = state.recipes.find((x) => x.id === state.selectedRecipe); if (r) bindDelete(r); }
   } else if (state.tab === 'admin') {
     renderAdmin(true);
   } else {
@@ -36,11 +45,12 @@ export function render() {
   }
 }
 
+function bindSiteFilter() { const f = $('#site-filter'); if (f) f.onchange = () => { state.siteFilter = f.value; render(); }; }
 function bindMenuRows() { $$('[data-menu-id]').forEach((b) => { b.onclick = () => { state.selected = b.dataset.menuId; render(); if (innerWidth <= 750) scrollTo(0, 0); }; }); }
-function bindRecipeRows() { $$('[data-recipe-id]').forEach((b) => { b.onclick = () => { state.selectedRecipe = b.dataset.recipeId; render(); if (innerWidth <= 750) scrollTo(0, 0); }; }); }
+function bindRecipeRows() { $$('[data-recipe-id]').forEach((b) => { b.onclick = () => { state.selectedRecipe = b.dataset.recipeId; state.recipeMode = 'view'; render(); if (innerWidth <= 750) scrollTo(0, 0); }; }); }
 
 function bindDetail() {
-  $$('[data-back]').forEach((b) => { b.onclick = () => { if (state.tab === 'recipes') state.selectedRecipe = null; else state.selected = null; render(); }; });
+  $$('[data-back]').forEach((b) => { b.onclick = () => { if (state.tab === 'recipes') { state.selectedRecipe = null; state.recipeMode = 'view'; } else state.selected = null; render(); }; });
   const n = $('#servings');
   if (n) n.oninput = (e) => {
     state.servings = e.target.value === '' ? NaN : Number(e.target.value);
@@ -67,5 +77,5 @@ function bindDetail() {
 }
 
 export function bindNav() {
-  $$('[data-tab]').forEach((b) => { b.onclick = () => { state.tab = b.dataset.tab; state.selected = null; state.selectedRecipe = null; render(); scrollTo(0, 0); }; });
+  $$('[data-tab]').forEach((b) => { b.onclick = () => { state.tab = b.dataset.tab; state.selected = null; state.selectedRecipe = null; state.recipeMode = 'view'; state.siteFilter = 'all'; render(); scrollTo(0, 0); }; });
 }
