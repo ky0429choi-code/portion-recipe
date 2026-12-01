@@ -14,6 +14,7 @@
 
 ## 새 API (모두 로그인 필요)
 `recipeCreate / recipeDelete / recipeRestore / recipeTrash`, `photoUpload / photoGet / photoList / photoDelete / photoRestore`
+- 레시피 열람: 공통(ownerSiteId 빈 값)은 전체, 사업장이 추가한 레시피는 그 사업장 범위 계정과 관리자만.
 - 레시피: 사업장은 `ownerSiteId`가 본인 사업장인 레시피만 추가·삭제·복원. 기존(공통) 레시피는 관리자만. 소프트 삭제(사유 필수, 30일 복원).
 - 사진: STANDARD(관리자, 메뉴당 3장) / MEASURED(본인 사업장 메뉴, 메뉴당 3장). 원본 ≤300KB, 썸네일 ≤40KB, JPEG/PNG/WebP(매직바이트 판정). 파일 ID 비노출.
 

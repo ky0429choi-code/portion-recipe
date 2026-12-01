@@ -30,9 +30,18 @@ function recentFeedback_(db) {
   return list;
 }
 
+/** 레시피 열람 범위: 공통(ownerSiteId 비어 있음)은 전체, 사업장이 추가한 레시피는 그 사업장 범위의 계정과 관리자만. */
+function canSeeRecipe_(ctx, r) {
+  return ctx.role === ROLES.ADMIN || !str_(r.ownerSiteId).trim() || canSeeSite_(ctx, r.ownerSiteId);
+}
+
 function apiBootstrap_(db, p, ctx) {
-  var base = baseData_(db), recipes = base.recipes;
-  var menus = base.menus.filter(function (m) { return canSeeSite_(ctx, m.siteId); });
+  var base = baseData_(db);
+  var recipes = base.recipes.filter(function (r) { return canSeeRecipe_(ctx, r); });
+  var menus = base.menus.filter(function (m) { return canSeeSite_(ctx, m.siteId); }).map(function (m) {
+    if (!m.recipe || canSeeRecipe_(ctx, m.recipe)) return m;
+    var c = {}; Object.keys(m).forEach(function (k) { c[k] = m[k]; }); c.recipe = null; return c; // 볼 수 없는 레시피는 연결 표시도 숨김
+  });
   var visible = {}; menus.forEach(function (m) { visible[m.id] = true; });
   var suggestions = recentFeedback_(db).filter(function (r) { return visible[r.menuId]; }).slice(-15);
   return {

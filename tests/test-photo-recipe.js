@@ -57,6 +57,23 @@ test('레시피 추가: 사업장은 본인 사업장 소유로 저장, 다른 �
   assert.strictEqual(menu.recipe.id, l.data.id, '새 레시피가 우선 연결');
 });
 
+test('레시피 열람 범위: 사업장이 추가한 레시피는 그 사업장과 관리자만, 공통은 전체', () => {
+  const env = freshEnv(), a = tok(env, 'syn.a'), b = tok(env, 'syn.b'), ad = tok(env, 'syn.admin');
+  const ida = env.api('recipeCreate', Object.assign({ siteId: 'SITE-A', menuId: 'SYN-A1' }, REC), a).data.id;
+  const ids = (t) => env.api('bootstrap', {}, t).data.recipes.map((r) => r.id);
+  assert.ok(ids(a).includes(ida) && ids(a).includes('SYN-R1'), 'A: 본인 + 공통');
+  assert.ok(!ids(b).includes(ida) && ids(b).includes('SYN-R1'), 'B: 타 사업장 레시피 숨김, 공통은 보임');
+  assert.ok(ids(ad).includes(ida), '관리자: 전체');
+  assert.strictEqual(env.api('bootstrap', {}, b).data.stats.recipeCount, 2, '건수도 보이는 범위 기준');
+  env.api('recipeCreate', Object.assign({ siteId: 'SITE-B', menuId: 'SYN-B1' }, REC), b);
+  const ida2 = env.api('recipeCreate', Object.assign({ siteId: 'SITE-A' }, REC, { name: 'A 전용 2' }), a).data.id;
+  assert.ok(!ids(b).includes(ida2));
+  // 관리자가 B 메뉴에 A 소유 레시피를 연결해 둔 경우: B 화면에서는 연결 표시도 숨김
+  const t = env.tabs.PORTIONS, h = t[0]; t.find((r) => r[0] === 'SYN-B1')[h.indexOf('recipeLinksJson')] = JSON.stringify([ida]);
+  env.clearCache();
+  assert.strictEqual(env.api('bootstrap', {}, b).data.menus.find((m) => m.id === 'SYN-B1').recipe, null);
+});
+
 test('레시피 추가 입력 검증: 이름·인분·재료·단계·수식 주입', () => {
   const env = freshEnv(), a = tok(env, 'syn.a');
   const bad = (o, msg) => assert.strictEqual(env.api('recipeCreate', Object.assign({ siteId: 'SITE-A' }, REC, o), a).code, 'INVALID_INPUT', msg);
