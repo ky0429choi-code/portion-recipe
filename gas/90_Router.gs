@@ -20,6 +20,7 @@ function routes_() {
     suggestion: apiSuggestion_,
     // 레시피 추가·삭제(사업장은 본인 사업장 소유만, 관리자는 전체) — 21_Recipe_Write
     recipeCreate: apiRecipeCreate_,
+    recipeUpdate: apiRecipeUpdate_,
     recipeDelete: apiRecipeDelete_,
     recipeRestore: apiRecipeRestore_,
     recipeTrash: apiRecipeTrash_,

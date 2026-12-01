@@ -3,7 +3,7 @@ import { state } from './state.js';
 import { esc, fmt, validServings } from './util.js';
 import { isAdmin, showSites, siteLabel } from './perm.js';
 import { photoSectionHTML } from './photos.js';
-import { deleteBoxHTML } from './recipe-edit.js';
+import { deleteBoxHTML, editBtnHTML } from './recipe-edit.js';
 
 const badge = (id) => (showSites() ? `<span class="badge site${id ? '' : ' common'}">${esc(siteLabel(id))}</span>` : '');
 const COMMON = '__common';
@@ -69,13 +69,13 @@ export function recipeDetail() {
   const r = state.recipes.find((x) => x.id === state.selectedRecipe);
   if (!r) return '<p class="empty">레시피를 선택하면 원본 배합량과 재료를 확인할 수 있습니다.</p>';
   const canScale = r.baseServings > 0 && validServings(state.servings), sv = validServings(state.servings) ? state.servings : '';
-  return `<button class="back" data-back>← 레시피 목록</button><h2>${esc(r.name)} ${badge(r.ownerSiteId)}</h2><div class="sub">${esc(r.ownerSite || '사업장 미입력')} · ${esc(r.category || '분류 대기')} · 원본 기준 ${r.baseServings === null ? '기준 인분 미입력' : `${fmt(r.baseServings)}식`}</div>
+  return `<button class="back" data-back>← 레시피 목록</button><h2>${esc(r.name)} ${badge(r.ownerSiteId)}</h2>${editBtnHTML(r)}<div class="sub">${esc(r.ownerSite || '사업장 미입력')} · ${esc(r.category || '분류 대기')} · 원본 기준 ${r.baseServings === null ? '기준 인분 미입력' : `${fmt(r.baseServings)}식`}</div>
  <div class="metrics"><div class="metric"><label>원본 기준 인분</label><strong>${r.baseServings === null ? '—' : `${fmt(r.baseServings)}식`}</strong></div><div class="metric"><label for="recipeServings">조회 식수</label><input type="number" id="recipeServings" min="1" max="100000" step="1" value="${sv}"></div><div class="metric em"><label>배합 환산</label><strong id="recipeScaleStatus" class="small">${canScale ? '식수별 표시' : '환산 보류'}</strong></div></div>
  ${!r.baseServings ? '<div class="notice">기준 인분이 없어 원본 배합만 표시합니다. 비례 환산하지 않습니다.</div>' : ''}
  ${r.rawBasis ? `<p class="sub">원문 배합 기준: ${esc(r.rawBasis)}</p>` : ''}
  <section class="section"><h3>재료·배합량</h3><div id="recipeIngredients">${ingredientLines(r, state.servings)}</div></section>
  ${(r.steps || []).length ? `<section class="section"><h3>조리 순서</h3><ol class="steps">${r.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></section>` : ''}
- ${isAdmin() && (r.createdBy || r.createdAt) ? `<p class="sub">등록: ${esc(r.createdBy || '—')}${r.createdAt ? ` · ${esc(String(r.createdAt).slice(0, 10))}` : ''}</p>` : ''}
+ ${isAdmin() && (r.createdBy || r.createdAt) ? `<p class="sub">등록: ${esc(r.createdBy || '—')}${r.createdAt ? ` · ${esc(String(r.createdAt).slice(0, 10))}` : ''}${r.updatedAt ? ` · 수정: ${esc(r.updatedBy || '')} ${esc(String(r.updatedAt).slice(0, 10))}` : ''}</p>` : ''}
  ${r.notes ? `<section class="section"><h3>기록 메모</h3><p>${esc(r.notes)}</p></section>` : ''}
  ${deleteBoxHTML(r)}
  <section class="section"><p class="sub">※ 레시피 원본을 표시하며, 인당량 메뉴와의 연결은 확정된 경우에만 연결합니다. g·kg·L 등 단위는 임의로 환산하지 않습니다.</p></section>`;

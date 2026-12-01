@@ -18,11 +18,16 @@ function cleanText_(v, max, label, required) {
   return s;
 }
 
-function cleanIngredients_(v) {
+function cleanIngredients_(v, allowRaw) {
   if (!Array.isArray(v) || !v.length) throw apiError_('INVALID_INPUT', '재료를 1개 이상 입력하세요.');
   if (v.length > RECIPE_RULES.INGREDIENTS) throw apiError_('INVALID_INPUT', '재료는 ' + RECIPE_RULES.INGREDIENTS + '개 이하입니다.');
   return v.map(function (i, idx) {
     if (!i || typeof i !== 'object') throw apiError_('INVALID_INPUT', (idx + 1) + '번째 재료 형식이 올바르지 않습니다.');
+    if (allowRaw && (i.quantity === null || i.quantity === undefined || i.quantity === '') && str_(i.raw).trim()) {
+      // 원문 계량만 있는 기존 재료(수량 미확인)는 원문 그대로 유지한다.
+      return { name: cleanText_(i.name, RECIPE_RULES.ING_NAME, (idx + 1) + '번째 재료명', true), quantity: null, unit: '',
+        raw: cleanText_(i.raw, 100, (idx + 1) + '번째 재료 원문', false), conversionStatus: '', issues: [] };
+    }
     var q = num_(i.quantity);
     if (q === null || q < 0 || q > 1000000) throw apiError_('INVALID_INPUT', (idx + 1) + '번째 재료 수량을 확인하세요.');
     return {
@@ -89,6 +94,27 @@ function apiRecipeCreate_(db, p, ctx) {
     audit_(db, ctx.userId, 'RECIPE_CREATE', id, '레시피 추가' + (menuId ? ' · 메뉴 연결' : ''));
     cacheDelBig_('data');
     return { id: id, ownerSiteId: site, linkedMenuId: menuId };
+  });
+}
+
+/** 레시피 수정: 이름·기준 인분·재료·조리 순서·메모. 소유 사업장·연결 메뉴·분류는 바꾸지 않는다. 삭제 권한과 같은 규칙. */
+function apiRecipeUpdate_(db, p, ctx) {
+  var id = str_(p.id).trim();
+  if (!id) throw apiError_('INVALID_INPUT', '레시피를 지정하세요.');
+  var name = cleanText_(p.name, RECIPE_RULES.NAME, '레시피명', true);
+  var base = num_(p.baseServings);
+  if (base === null || base <= 0 || base > 100000) throw apiError_('INVALID_INPUT', '기준 인분을 확인하세요.');
+  var ingredients = cleanIngredients_(p.ingredients, true), steps = cleanSteps_(p.steps);
+  var notes = cleanText_(p.notes, RECIPE_RULES.NOTES, '메모', false);
+  return withLock_(function () {
+    var table = recipeTable_(db), r = findRecipeRow_(table, id);
+    if (!r || isDeletedRecipe_(r)) throw apiError_('NOT_FOUND', '없는 레시피입니다.');
+    if (!ownsSite_(ctx, r.ownerSiteId))
+      throw apiError_('FORBIDDEN', ctx.role === ROLES.ADMIN ? '권한이 없습니다.' : '본인 사업장이 추가한 레시피만 수정할 수 있습니다. 공통 레시피는 관리자만 수정합니다.');
+    updateRow_(table, r, { name: name, baseServings: base, ingredientsJson: JSON.stringify(ingredients), stepsJson: JSON.stringify(steps), notes: notes, updatedAt: new Date(), updatedBy: ctx.userId });
+    audit_(db, ctx.userId, 'RECIPE_UPDATE', id, '레시피 수정');
+    cacheDelBig_('data');
+    return { id: id, updated: true };
   });
 }
 

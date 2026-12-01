@@ -105,6 +105,33 @@ test('레시피 삭제: 본인 소유만, 사유 필수, 공통·타 사업장 �
   assert.ok(env.api('recipeDelete', { id: 'SYN-R1', reason: '관리자 정리' }, ad).ok, '관리자는 공통 레시피도 삭제');
 });
 
+test('레시피 수정: 본인 소유만, 공통은 관리자만, 소유·연결 불변, 원문 계량 유지, 입력 검증, 캐시 즉시 반영', () => {
+  const env = freshEnv(), a = tok(env, 'syn.a'), b = tok(env, 'syn.b'), ad = tok(env, 'syn.admin');
+  const id = env.api('recipeCreate', Object.assign({ siteId: 'SITE-A', menuId: 'SYN-A1' }, REC), a).data.id;
+  const edit = Object.assign({ id }, REC, { name: '수정된 이름', baseServings: 80, ingredients: [{ name: '재료 라', quantity: 7, unit: 'kg' }, { name: '양념', quantity: null, unit: '', raw: '적당량' }], steps: ['굽는다', '담는다'], notes: '메모' });
+  env.api('bootstrap', {}, a); // 캐시 채움
+  assert.strictEqual(env.api('recipeUpdate', edit, b).code, 'FORBIDDEN', '다른 사업장 불가');
+  assert.strictEqual(env.api('recipeUpdate', Object.assign({}, edit, { id: 'SYN-R1' }), a).code, 'FORBIDDEN', '공통은 사업장 불가');
+  assert.strictEqual(env.api('recipeUpdate', Object.assign({}, edit, { id: 'NOPE' }), a).code, 'NOT_FOUND');
+  assert.strictEqual(env.api('recipeUpdate', Object.assign({}, edit, { name: '' }), a).code, 'INVALID_INPUT');
+  assert.strictEqual(env.api('recipeUpdate', Object.assign({}, edit, { baseServings: 0 }), a).code, 'INVALID_INPUT');
+  assert.strictEqual(env.api('recipeUpdate', Object.assign({}, edit, { ingredients: [] }), a).code, 'INVALID_INPUT');
+  assert.strictEqual(env.api('recipeUpdate', Object.assign({}, edit, { ingredients: [{ name: 'x', quantity: null, unit: '' }] }), a).code, 'INVALID_INPUT', '원문도 수량도 없으면 거부');
+  assert.ok(env.api('recipeUpdate', Object.assign({}, edit, { ownerSiteId: 'SITE-B', siteId: 'SITE-B' }), a).ok);
+  const row = recipeRow(env, id);
+  assert.strictEqual(row.ownerSiteId, 'SITE-A', '소유 사업장은 바뀌지 않음'); assert.strictEqual(row.name, '수정된 이름');
+  assert.strictEqual(row.updatedBy, 'syn.a'); assert.ok(row.updatedAt);
+  const boot = env.api('bootstrap', {}, a).data;
+  const rec = boot.recipes.find((r) => r.id === id);
+  assert.strictEqual(rec.baseServings, 80); assert.deepStrictEqual(rec.steps, ['굽는다', '담는다']);
+  assert.strictEqual(rec.ingredients[1].raw, '적당량'); assert.strictEqual(rec.ingredients[1].quantity, null);
+  assert.strictEqual(boot.menus.find((m) => m.id === 'SYN-A1').recipe.name, '수정된 이름', '메뉴 연결 유지·즉시 반영');
+  assert.ok(env.api('recipeUpdate', Object.assign({}, edit, { id: 'SYN-R1', name: '관리자 수정' }), ad).ok, '관리자는 공통도 수정');
+  env.api('recipeDelete', { id, reason: '시험' }, a);
+  assert.strictEqual(env.api('recipeUpdate', edit, a).code, 'NOT_FOUND', '삭제된 레시피는 수정 불가');
+  assert.ok(/RECIPE_UPDATE/.test(JSON.stringify(env.tabs.AUDIT_LOG || env.tabs)), '감사 기록');
+});
+
 test('레시피 복원: 삭제 목록은 본인 사업장만, 30일 지나면 사업장 불가·관리자 가능', () => {
   const env = freshEnv(), a = tok(env, 'syn.a'), b = tok(env, 'syn.b'), ad = tok(env, 'syn.admin');
   const id = env.api('recipeCreate', Object.assign({ siteId: 'SITE-A' }, REC), a).data.id;

@@ -21,7 +21,7 @@ var NEW_TAB_HEADERS = Object.freeze({
 });
 
 /** 레시피 추가·삭제(3.1)용 선택 열. setupPhotos()가 RECIPES 탭 오른쪽 끝에 (없을 때만) 추가한다. */
-var RECIPE_EXTRA_COLUMNS = Object.freeze(['ownerSiteId', 'createdBy', 'createdAt', 'deletedAt', 'deletedBy', 'deleteReason']);
+var RECIPE_EXTRA_COLUMNS = Object.freeze(['ownerSiteId', 'createdBy', 'createdAt', 'deletedAt', 'deletedBy', 'deleteReason', 'updatedAt', 'updatedBy']);
 
 function normalizePortion_(m, byRecipe) {
   var links = jsonArr_(m.recipeLinksJson);
@@ -37,7 +37,7 @@ function normalizePortion_(m, byRecipe) {
 function normalizeRecipe_(r) {
   var list = jsonArr_(r.ingredientsJson);
   return {
-    id: str_(r.id), name: str_(r.name), ownerSite: str_(r.ownerSite), ownerSiteId: str_(r.ownerSiteId), createdBy: str_(r.createdBy), createdAt: (toMs_(r.createdAt) ? new Date(toMs_(r.createdAt)).toISOString() : ''), category: str_(r.category || '분류 대기'),
+    id: str_(r.id), name: str_(r.name), ownerSite: str_(r.ownerSite), ownerSiteId: str_(r.ownerSiteId), createdBy: str_(r.createdBy), createdAt: (toMs_(r.createdAt) ? new Date(toMs_(r.createdAt)).toISOString() : ''), updatedBy: str_(r.updatedBy), updatedAt: (toMs_(r.updatedAt) ? new Date(toMs_(r.updatedAt)).toISOString() : ''), category: str_(r.category || '분류 대기'),
     kind: str_(r.kind), cuisines: str_(r.cuisines), baseServings: num_(r.baseServings), rawBasis: str_(r.rawBasis),
     notes: str_(r.notes), issues: jsonArr_(r.issuesJson),
     ingredients: list.map(function (i) {

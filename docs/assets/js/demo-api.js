@@ -78,6 +78,14 @@ export async function call(action, p = {}) {
       if (p.menuId) { const m = db.menus.find((x) => x.id === p.menuId); if (m) m.recipeCode = id; }
       return { id, ownerSiteId: site, linkedMenuId: p.menuId || '' };
     }
+    case 'recipeUpdate': {
+      const r = db.recipes.find((x) => x.id === p.id && !db.deleted.includes(x.id));
+      if (!r) fail('NOT_FOUND', '없는 레시피입니다.');
+      if (!(adm() || (r.ownerSiteId && mine(r.ownerSiteId)))) fail('FORBIDDEN', '본인 사업장이 추가한 레시피만 수정할 수 있습니다. 공통 레시피는 관리자만 수정합니다.');
+      if (!p.name || !String(p.name).trim()) fail('INVALID_INPUT', '레시피명을 입력하세요.');
+      Object.assign(r, { name: String(p.name).trim(), baseServings: Number(p.baseServings), notes: p.notes || '', steps: clone(p.steps || []), ingredients: p.ingredients.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit || '', raw: i.raw || '' })), updatedBy: u.userId, updatedAt: new Date().toISOString() });
+      return { id: r.id, updated: true };
+    }
     case 'recipeDelete': {
       const r = db.recipes.find((x) => x.id === p.id);
       if (!r) fail('NOT_FOUND', '없는 레시피입니다.');

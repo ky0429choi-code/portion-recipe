@@ -10,7 +10,7 @@ let handlers = { onSuggestion: async () => {}, onReload: async () => {} };
 export const setRenderHandlers = (h) => { handlers = { ...handlers, ...h }; setRecipeChanged(async () => { state.recipeMode = 'view'; await handlers.onReload(); }); };
 
 function panel(listTitle, searchId, searchValue, placeholder, rowsHTML, detailHTML, extra) {
-  const open = (state.tab === 'portion' && state.selected) || (state.tab === 'recipes' && (state.selectedRecipe || state.recipeMode !== 'view'));
+  const open = (state.tab === 'portion' && state.selected) || (state.tab === 'recipes' && (state.selectedRecipe || state.recipeMode === 'new' || state.recipeMode === 'trash'));
   const count = state.tab === 'recipes' ? filteredRecipes().length : filteredMenus().length;
   return `<div class="workspace ${open ? 'detail-open' : ''}"><section class="panel listpanel"><div class="listtop"><div class="row"><strong>${listTitle}</strong><span class="count">${count}종</span></div><input class="search" id="${searchId}" placeholder="${placeholder}" value="${esc(searchValue)}">${extra || ''}</div><div class="items" id="items">${rowsHTML}</div></section><article class="panel detailpanel"><div class="detail">${detailHTML}</div></article></div>`;
 }
@@ -29,14 +29,14 @@ export function render() {
   } else if (state.tab === 'recipes') {
     const extra = `<div class="row wrap"><button class="primary" id="r-new" type="button">＋ 새 레시피</button><button class="secondary" id="r-trash" type="button">🗑 휴지통</button></div>${siteFilterHTML()}<div class="sub">레시피 원본 · 메뉴 연결은 확정된 경우만 표시</div>`;
     const mode = state.recipeMode;
-    main.innerHTML = panel('통합 레시피', 'recipeSearch', state.recipeSearch, '레시피명 또는 사업장 검색', recipeRows(), mode === 'new' ? recipeFormHTML() : mode === 'trash' ? '<div class="loading">불러오는 중…</div>' : recipeDetail(), extra);
+    main.innerHTML = panel('통합 레시피', 'recipeSearch', state.recipeSearch, '레시피명 또는 사업장 검색', recipeRows(), mode === 'new' || mode === 'edit' ? recipeFormHTML() : mode === 'trash' ? '<div class="loading">불러오는 중…</div>' : recipeDetail(), extra);
     $('#recipeSearch').oninput = (e) => { state.recipeSearch = e.target.value; $('#items').innerHTML = recipeRows(); $('.count').textContent = `${filteredRecipes().length}종`; bindRecipeRows(); };
     $('#r-new').onclick = () => { state.recipeMode = 'new'; state.selectedRecipe = null; render(); if (innerWidth <= 750) scrollTo(0, 0); };
     $('#r-trash').onclick = () => { state.recipeMode = 'trash'; state.selectedRecipe = null; render(); if (innerWidth <= 750) scrollTo(0, 0); };
     bindSiteFilter(); bindRecipeRows(); bindDetail();
-    if (mode === 'new') bindRecipeForm(() => { state.recipeMode = 'view'; render(); });
+    if (mode === 'new' || mode === 'edit') bindRecipeForm(() => { state.recipeMode = 'view'; render(); });
     else if (mode === 'trash') trashHTML().then((h) => { if (state.tab === 'recipes' && state.recipeMode === 'trash') { $('.detail').innerHTML = h; bindTrash(); bindDetail(); } });
-    else { const r = state.recipes.find((x) => x.id === state.selectedRecipe); if (r) bindDelete(r); }
+    else { const r = state.recipes.find((x) => x.id === state.selectedRecipe); if (r) { bindDelete(r); const eb = $('#r-edit'); if (eb) eb.onclick = () => { state.recipeMode = 'edit'; render(); scrollTo(0, 0); }; } }
   } else if (state.tab === 'admin') {
     renderAdmin(true);
   } else {
