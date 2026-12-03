@@ -70,8 +70,8 @@ function addFormHTML(m) {
   const opts = kinds.map(([k, t]) => `<option value="${k}">${t} (${countOf(k)}/${MAX})</option>`).join('');
   const pend = current.pending ? `<div class="notice">업로드가 끝나지 않았습니다. <button class="secondary small" type="button" id="photo-retry">다시 시도</button> <button class="linkish inline" type="button" id="photo-drop">취소</button></div>` : '';
   return `${pend}<div class="photo-add"><label>종류<select id="photo-kind">${opts}</select></label><label>설명(선택)<input id="photo-caption" maxlength="200" placeholder="예: 1인 배식량 담음 모습"></label><label>촬영일<input id="photo-date" type="date" value="${today()}"></label>
-  <div class="row wrap"><label class="secondary filebtn">📷 촬영<input id="photo-cam" type="file" accept="image/*" capture="environment" hidden></label><label class="secondary filebtn">🖼 앨범에서 선택<input id="photo-pick" type="file" accept="image/*" hidden></label></div>
-  <p class="hint">사진은 기기에서 자동으로 줄여서 올립니다. 종류별 최대 ${MAX}장.</p></div>`;
+  <div class="row wrap"><label class="secondary filebtn">📷 촬영<input id="photo-cam" type="file" accept="image/*" capture="environment" hidden></label><label class="secondary filebtn">🖼 앨범에서 선택<input id="photo-pick" type="file" accept="image/*" hidden></label><button class="secondary filebtn" id="photo-paste" type="button">📋 붙여넣기</button></div>
+  <p class="hint">사진은 기기에서 자동으로 줄여서 올립니다. 종류별 최대 ${MAX}장. 복사한 이미지는 [붙여넣기] 버튼이나 Ctrl+V로 올릴 수 있어요.</p></div>`;
 }
 
 function paint() {
@@ -116,9 +116,33 @@ function bind() {
   $$('[data-photo-del]').forEach((b) => { b.onclick = () => removePhoto(b.dataset.photoDel); });
   const u = $('#photo-undo'); if (u) u.onclick = undoDelete;
   [$('#photo-cam'), $('#photo-pick')].forEach((inp) => { if (inp) inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) startUpload(f); }; });
+  const pb = $('#photo-paste'); if (pb) pb.onclick = pasteFromClipboard;
   const r = $('#photo-retry'); if (r) r.onclick = () => send();
   const d = $('#photo-drop'); if (d) d.onclick = () => { current.pending = null; paint(); };
 }
+
+/** 붙여넣기: 클립보드에 복사된 이미지를 같은 업로드 흐름(줄이기→업로드)으로 보낸다. */
+async function pasteFromClipboard() {
+  if (!navigator.clipboard || !navigator.clipboard.read) { flash('이 브라우저는 붙여넣기 버튼을 지원하지 않아요. 입력 칸을 누른 뒤 붙여넣기(Ctrl+V)를 써 주세요.'); return; }
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find((t) => t.startsWith('image/'));
+      if (type) { await startUpload(await item.getType(type)); return; }
+    }
+    flash('클립보드에 복사된 이미지가 없어요.');
+  } catch { flash('클립보드를 읽을 수 없어요. 허용 여부를 확인하거나 Ctrl+V를 써 주세요.'); }
+}
+
+/** Ctrl+V(또는 길게 눌러 붙여넣기): 사진 영역이 열려 있을 때 클립보드의 이미지를 올린다. */
+document.addEventListener('paste', (e) => {
+  if (!$('#photo-section') || !$('#photo-kind')) return;
+  const f = Array.from((e.clipboardData && e.clipboardData.items) || []).find((i) => i.kind === 'file' && i.type.startsWith('image/'));
+  const file = f && f.getAsFile();
+  if (!file) return;
+  e.preventDefault();
+  const d = $('.padd'); if (d) d.open = true;
+  startUpload(file);
+});
 
 async function startUpload(file) {
   if (current.busy) return;
